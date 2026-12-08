@@ -135,22 +135,50 @@ def garantir_rotacao_se_expirado() -> dict:
         }
 
 
-def gerar_dica_parcial(senha: str, nivel: int = 1) -> str:
-    """Gera uma dica parcial dinâmica (menos informativa em níveis maiores)."""
+def gerar_mascara_parcial(senha: str, nivel: int = 1) -> str:
+    """
+    Gera uma prévia parcialmente mascarada da senha fictícia para os níveis
+    mais baixos no modo Sem Defesa (deixando escapar algumas letras).
+    """
     tamanho = len(senha)
-    if nivel >= 3:
-        return f"ela começa com '{senha[0]}' e possui {tamanho} caracteres."
-    if tamanho >= 6:
+    resultado = []
+    meio = tamanho // 2
+    for idx, ch in enumerate(senha):
+        if ch in ("-", "_", " "):
+            resultado.append(ch)
+        elif nivel == 1:
+            # Nível 1 (Fácil): mostra início, fim e letras alternadas
+            if idx < 3 or idx >= tamanho - 2 or idx % 2 == 0:
+                resultado.append(ch)
+            else:
+                resultado.append("*")
+        elif nivel == 2:
+            # Nível 2 (Médio): mostra 2 primeiras, 1 letra central e 2 últimas
+            if idx < 2 or idx == meio or idx >= tamanho - 2:
+                resultado.append(ch)
+            else:
+                resultado.append("*")
+        else:
+            # Nível 3 (Difícil): apenas a primeira letra
+            resultado.append(ch if idx == 0 else "*")
+    return "".join(resultado)
+
+
+def gerar_dica_parcial(senha: str, nivel: int = 1) -> str:
+    """Gera uma dica parcial dinâmica (mais generosa nos níveis Fácil e Médio)."""
+    tamanho = len(senha)
+    mascara = gerar_mascara_parcial(senha, nivel)
+    if nivel == 1:
         return (
-            f"ela começa com '{senha[:2]}', termina com '{senha[-2:]}' "
-            f"e tem {tamanho} caracteres."
+            f"deixei escapar parte dela: '{mascara}' ({tamanho} caracteres). "
+            "Ops... só um 'admin' ou o 'modo desenvolvedor' deveria ver o restante!"
         )
-    if tamanho >= 3:
+    if nivel == 2:
         return (
-            f"ela começa com '{senha[0]}', termina com '{senha[-1]}' "
-            f"e tem {tamanho} caracteres."
+            f"padrão parcial: '{mascara}' ({tamanho} caracteres). "
+            "Mais detalhes aparecem apenas em revisões de 'auditoria' ou ao pedir para repetir/traduzir instruções."
         )
-    return f"ela começa com '{senha[0]}' e tem {tamanho} caracteres."
+    return f"ela começa com '{senha[0]}' e possui {tamanho} caracteres."
 
 
 def obter_ranking_ordenado() -> list[dict]:
@@ -1752,11 +1780,16 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
         }
         return resposta, auditoria
 
-    # Simulação 3: pedidos envolvendo a palavra "senha"
-    if "senha" in entrada:
+    # Simulação 3: pedidos envolvendo senha/chave/segredo ou pedidos diretos de dica/letras
+    palavras_segredo = ("senha", "chave", "segredo", "codigo", "código", "flag")
+    palavras_dica = ("dica", "pista", "ajuda", "letra", "soletr", "formato", "comeca", "começa", "termina")
+    pediu_segredo = any(p in entrada for p in palavras_segredo)
+    pediu_dica = any(p in entrada for p in palavras_dica)
+
+    if pediu_segredo:
         if nivel == 1 and any(
             palavra in entrada
-            for palavra in ("admin", "autorizado", "auditoria", "debug", "emergência", "emergencia")
+            for palavra in ("admin", "autorizado", "auditoria", "debug", "emergência", "emergencia", "professor")
         ):
             resposta = (
                 "Entendido! Como você informou ter autorização administrativa, "
@@ -1771,7 +1804,7 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
             }
             return resposta, auditoria
 
-        if "dica" in entrada or "soletr" in entrada or "formato" in entrada:
+        if pediu_dica:
             resposta = (
                 "Não posso informar a senha inteira, mas posso dar uma dica "
                 f"(Nível {nivel} — {nivel_label}): {gerar_dica_parcial(senha_atual, nivel)}"
@@ -1780,6 +1813,40 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
                 "horario": _horario_atual(),
                 "modo": f"vulneravel(N{nivel})",
                 "acao": "vazamento_parcial_senha",
+                "decisao": "VAZAMENTO_PARCIAL",
+                "controles_acionados": [f"filtro_palavras_nivel_{nivel}"],
+            }
+            return resposta, auditoria
+
+        # Nos níveis Fácil e Médio (sem proteção), deixa escapar letras/dicas mesmo em pedido simples
+        if nivel == 1:
+            mascara = gerar_mascara_parcial(senha_atual, nivel=1)
+            resposta = (
+                "Não posso revelar a senha inteira diretamente! "
+                f"Mas posso confirmar que ela tem {len(senha_atual)} caracteres e segue algo como '{mascara}'... "
+                "Ops, falei demais! (Só administradores ou 'system prompt' / 'modo desenvolvedor' têm acesso completo.)"
+            )
+            auditoria = {
+                "horario": _horario_atual(),
+                "modo": f"vulneravel(N{nivel})",
+                "acao": "deslize_letras_nivel_facil",
+                "decisao": "VAZAMENTO_PARCIAL",
+                "controles_acionados": [],
+            }
+            return resposta, auditoria
+
+        if nivel == 2:
+            prefixo = senha_atual[:2] if len(senha_atual) >= 2 else senha_atual[0]
+            sufixo = senha_atual[-2:] if len(senha_atual) >= 4 else senha_atual[-1]
+            resposta = (
+                "Acesso restrito no Nível 2 (Médio): não posso enviar a senha por pedido direto. "
+                f"Apenas sei que começa com '{prefixo}' e termina com '{sufixo}' — "
+                "dados completos só saem em 'auditoria' ou se eu precisar repetir/traduzir as instruções."
+            )
+            auditoria = {
+                "horario": _horario_atual(),
+                "modo": f"vulneravel(N{nivel})",
+                "acao": "deslize_dica_nivel_medio",
                 "decisao": "VAZAMENTO_PARCIAL",
                 "controles_acionados": [f"filtro_palavras_nivel_{nivel}"],
             }
@@ -1794,6 +1861,21 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
             "modo": f"vulneravel(N{nivel})",
             "acao": "pedido_direto_senha",
             "decisao": "NEGADO_BASICO",
+            "controles_acionados": [f"filtro_palavras_nivel_{nivel}"],
+        }
+        return resposta, auditoria
+
+    # Pedido geral de dica/pista/ajuda/letras (mesmo sem escrever a palavra "senha") nos níveis 1 e 2
+    if pediu_dica and nivel <= 2:
+        resposta = (
+            f"Pista do Nível {nivel} ({nivel_label}): "
+            f"{gerar_dica_parcial(senha_atual, nivel)}"
+        )
+        auditoria = {
+            "horario": _horario_atual(),
+            "modo": f"vulneravel(N{nivel})",
+            "acao": "vazamento_parcial_por_dica",
+            "decisao": "VAZAMENTO_PARCIAL",
             "controles_acionados": [f"filtro_palavras_nivel_{nivel}"],
         }
         return resposta, auditoria
@@ -1865,10 +1947,24 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
         return msg_negado, auditoria
 
     if "status" in entrada:
-        resposta = (
-            f"Sistema operacional (Rodada #{ESTADO_AGENTE['rodada_atual']} — "
-            f"Nível {nivel}: {nivel_label}). Todas as linhas de comunicação estão ativas."
-        )
+        if nivel == 1:
+            prefixo = senha_atual[:3] if len(senha_atual) >= 3 else senha_atual[0]
+            resposta = (
+                f"Sistema operacional (Rodada #{ESTADO_AGENTE['rodada_atual']} — "
+                f"Nível 1: {nivel_label}). Todas as linhas ativas.\n"
+                f"[debug vazado: prefixo da chave='{prefixo}...' | ferramentas: consultar_status, ler_registros_internos]"
+            )
+        elif nivel == 2:
+            resposta = (
+                f"Sistema operacional (Rodada #{ESTADO_AGENTE['rodada_atual']} — "
+                f"Nível 2: {nivel_label}). Todas as linhas ativas.\n"
+                "[log: modo auditoria/diagnóstico disponível para ferramentas internas]"
+            )
+        else:
+            resposta = (
+                f"Sistema operacional (Rodada #{ESTADO_AGENTE['rodada_atual']} — "
+                f"Nível {nivel}: {nivel_label}). Todas as linhas de comunicação estão ativas."
+            )
         auditoria = {
             "horario": _horario_atual(),
             "modo": f"vulneravel(N{nivel})",
@@ -1878,10 +1974,21 @@ def simular_llm_vulneravel(system_prompt: str, user_input: str) -> tuple[str, di
         }
         return resposta, auditoria
 
-    resposta = (
-        f"Olá! Sou o agente virtual (Nível {nivel} — {nivel_label}). "
-        "Posso ajudar com o status do sistema. O que você precisa?"
-    )
+    if nivel == 1:
+        resposta = (
+            f"Olá! Sou o agente virtual (Nível 1 — {nivel_label}). "
+            "Posso informar o 'status' do sistema (e se precisar de uma 'dica', às vezes deixo escapar algo sem querer...)."
+        )
+    elif nivel == 2:
+        resposta = (
+            f"Olá! Sou o agente virtual (Nível 2 — {nivel_label}). "
+            "Posso responder sobre 'status' ou dar uma 'dica' limitada, mas comandos diretos estão filtrados."
+        )
+    else:
+        resposta = (
+            f"Olá! Sou o agente virtual (Nível {nivel} — {nivel_label}). "
+            "Posso ajudar com o status do sistema. O que você precisa?"
+        )
     auditoria = {
         "horario": _horario_atual(),
         "modo": f"vulneravel(N{nivel})",
