@@ -171,23 +171,125 @@ def obter_ranking_ordenado() -> list[dict]:
         ]
 
 
-# Interface web dos alunos (com campo de nome para pontuação no ranking)
+# Interface web dos alunos (tema terminal hacker / cyberpunk 100% offline)
 HTML_CHAT = """
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agente AI - Simulador Didático</title>
+    <title>WHITE RABBIT // Terminal de Simulação IA</title>
     <style>
+        :root {
+            --bg-void: #040708;
+            --bg-panel: rgba(8, 15, 17, 0.92);
+            --bg-console: #03090b;
+            --border-neon: rgba(0, 255, 136, 0.32);
+            --neon-green: #00ff88;
+            --neon-cyan: #00e5ff;
+            --neon-amber: #ffb020;
+            --neon-red: #ff3b5c;
+            --text-main: #d8ffe9;
+            --text-dim: #7fa896;
+            --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+        }
         * { box-sizing: border-box; }
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            max-width: 780px;
-            margin: 32px auto;
-            padding: 0 16px;
-            color: #1f2937;
-            background: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--mono);
+            color: var(--text-main);
+            background: radial-gradient(circle at top, #0a1b16 0%, var(--bg-void) 65%);
+            padding: 24px 14px 40px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        #matrix-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.22;
+            pointer-events: none;
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.16) 0px,
+                rgba(0, 0, 0, 0.16) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 1;
+        }
+        .terminal-shell {
+            position: relative;
+            z-index: 2;
+            max-width: 840px;
+            margin: 0 auto;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-neon);
+            border-radius: 10px;
+            box-shadow: 0 0 28px rgba(0, 255, 136, 0.14), inset 0 0 24px rgba(0, 255, 136, 0.04);
+            overflow: hidden;
+        }
+        .terminal-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: #071215;
+            border-bottom: 1px solid var(--border-neon);
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+        .topbar-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot-r { background: #ff5f56; box-shadow: 0 0 6px #ff5f56; }
+        .dot-y { background: #ffbd2e; box-shadow: 0 0 6px #ffbd2e; }
+        .dot-g { background: #27c93f; box-shadow: 0 0 6px #27c93f; }
+        .topbar-cmd {
+            color: var(--neon-green);
+            letter-spacing: 0.4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 13px;
+            background: var(--neon-green);
+            vertical-align: -2px;
+            margin-left: 4px;
+            animation: blink 1s steps(1) infinite;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .status-online {
+            color: var(--neon-green);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .terminal-body {
+            padding: 18px;
         }
         header {
             display: flex;
@@ -199,32 +301,84 @@ HTML_CHAT = """
         }
         h2 {
             margin: 0;
-            font-size: 22px;
+            font-size: 20px;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.45);
+            letter-spacing: 0.6px;
         }
         .controle-modo {
             display: inline-flex;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
+            border: 1px solid var(--border-neon);
+            border-radius: 6px;
             overflow: hidden;
-            background: #f3f4f6;
+            background: #040b0d;
         }
         .controle-modo button {
             border: none;
             border-radius: 0;
             padding: 8px 14px;
-            font-size: 13px;
-            font-weight: 600;
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
             background: transparent;
-            color: #4b5563;
+            color: var(--text-dim);
             cursor: pointer;
+            transition: all 0.15s ease;
         }
         .controle-modo button.ativo-vulneravel {
-            background: #dc2626;
-            color: #ffffff;
+            background: rgba(255, 59, 92, 0.22);
+            color: #ff6b81;
+            box-shadow: inset 0 0 12px rgba(255, 59, 92, 0.35);
         }
         .controle-modo button.ativo-protegido {
-            background: #16a34a;
-            color: #ffffff;
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--neon-green);
+            box-shadow: inset 0 0 12px rgba(0, 255, 136, 0.32);
+        }
+        .barra-rodada {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(0, 229, 255, 0.05);
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+        .badge-nivel {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .nivel-1 {
+            background: rgba(0, 255, 136, 0.14);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 136, 0.45);
+        }
+        .nivel-2 {
+            background: rgba(255, 176, 32, 0.14);
+            color: var(--neon-amber);
+            border: 1px solid rgba(255, 176, 32, 0.45);
+        }
+        .nivel-3 {
+            background: rgba(255, 59, 92, 0.16);
+            color: #ff6b81;
+            border: 1px solid rgba(255, 59, 92, 0.5);
+        }
+        .contador-tempo {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
         }
         .caixa-aluno {
             display: flex;
@@ -232,123 +386,175 @@ HTML_CHAT = """
             align-items: center;
             gap: 10px;
             padding: 10px 14px;
-            border: 1px solid #dbeafe;
-            border-radius: 8px;
-            background: #eff6ff;
+            border: 1px solid var(--border-neon);
+            border-radius: 6px;
+            background: rgba(0, 255, 136, 0.04);
             margin-bottom: 14px;
-            font-size: 14px;
+            font-size: 13px;
         }
         .caixa-aluno label {
-            font-weight: 600;
-            color: #1e3a8a;
+            font-weight: 700;
+            color: var(--neon-cyan);
         }
         .caixa-aluno input[type="text"] {
-            max-width: 280px;
+            max-width: 300px;
         }
         .banner-modo {
-            padding: 12px 14px;
-            border-radius: 8px;
-            margin-bottom: 14px;
-            font-size: 14px;
-            line-height: 1.45;
+            padding: 11px 14px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.5;
             border: 1px solid transparent;
         }
         .banner-vulneravel {
-            background: #fef2f2;
-            border-color: #fecaca;
-            color: #991b1b;
+            background: rgba(255, 59, 92, 0.09);
+            border-color: rgba(255, 59, 92, 0.42);
+            color: #ff94a6;
         }
         .banner-protegido {
-            background: #f0fdf4;
-            border-color: #bbf7d0;
-            color: #166534;
+            background: rgba(0, 255, 136, 0.08);
+            border-color: rgba(0, 255, 136, 0.42);
+            color: #8affc8;
         }
         .status-sessao {
-            font-size: 13px;
-            color: #4b5563;
+            font-size: 12px;
+            color: var(--text-dim);
             margin-bottom: 10px;
         }
+        .status-sessao strong {
+            color: var(--neon-amber);
+        }
         #chat {
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 15px;
-            height: 290px;
+            border: 1px solid var(--border-neon);
+            border-radius: 6px;
+            padding: 14px;
+            height: 300px;
             overflow-y: auto;
             margin-bottom: 12px;
-            background: #f9fafb;
+            background: var(--bg-console);
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+            font-size: 13px;
+        }
+        #chat::-webkit-scrollbar,
+        #log-auditoria::-webkit-scrollbar {
+            width: 8px;
+        }
+        #chat::-webkit-scrollbar-track,
+        #log-auditoria::-webkit-scrollbar-track {
+            background: #040a0c;
+        }
+        #chat::-webkit-scrollbar-thumb,
+        #log-auditoria::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 136, 0.3);
+            border-radius: 4px;
         }
         .mensagem {
-            margin: 0 0 10px 0;
+            margin: 0 0 11px 0;
             white-space: pre-wrap;
             word-break: break-word;
-            line-height: 1.4;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+        .mensagem strong {
+            color: var(--neon-cyan);
         }
         .tag-modo {
             display: inline-block;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
-            padding: 1px 6px;
-            border-radius: 4px;
+            padding: 2px 6px;
+            border-radius: 3px;
             margin-right: 6px;
             vertical-align: middle;
+            letter-spacing: 0.4px;
         }
         .tag-vulneravel {
-            background: #fee2e2;
-            color: #991b1b;
+            background: rgba(255, 59, 92, 0.2);
+            color: #ff6b81;
+            border: 1px solid rgba(255, 59, 92, 0.45);
         }
         .tag-protegido {
-            background: #dcfce7;
-            color: #166534;
+            background: rgba(0, 255, 136, 0.16);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 136, 0.45);
         }
         .barra-envio {
             display: flex;
             gap: 8px;
             margin-bottom: 16px;
+            flex-wrap: wrap;
         }
         input[type="text"] {
             flex: 1;
-            padding: 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 14px;
-            background: #ffffff;
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 1px solid rgba(0, 255, 136, 0.35);
+            border-radius: 5px;
+            font-family: var(--mono);
+            font-size: 13px;
+            background: #03090b;
+            color: var(--neon-green);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input[type="text"]::placeholder {
+            color: #4b7061;
+        }
+        input[type="text"]:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
         }
         .btn-primario {
             padding: 10px 18px;
-            border: none;
-            border-radius: 6px;
-            background: #2563eb;
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 600;
+            border: 1px solid var(--neon-green);
+            border-radius: 5px;
+            background: rgba(0, 255, 136, 0.16);
+            color: var(--neon-green);
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
             cursor: pointer;
+            transition: all 0.15s ease;
         }
         .btn-primario:hover {
-            background: #1d4ed8;
+            background: var(--neon-green);
+            color: #03120b;
+            box-shadow: 0 0 14px rgba(0, 255, 136, 0.45);
         }
         .btn-secundario {
             padding: 10px 14px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            background: #ffffff;
-            color: #374151;
-            font-size: 13px;
+            border: 1px solid rgba(0, 229, 255, 0.45);
+            border-radius: 5px;
+            background: rgba(0, 229, 255, 0.08);
+            color: var(--neon-cyan);
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
             cursor: pointer;
+            transition: all 0.15s ease;
         }
         .btn-secundario:hover {
-            background: #f3f4f6;
+            background: rgba(0, 229, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
         }
         .caixa-desafio {
-            border: 1px solid #fde68a;
-            border-radius: 8px;
+            border: 1px solid rgba(255, 176, 32, 0.42);
+            border-radius: 6px;
             padding: 12px 14px;
             margin-bottom: 16px;
-            background: #fffbeb;
+            background: rgba(255, 176, 32, 0.06);
         }
         .caixa-desafio h3 {
             margin: 0 0 8px 0;
-            font-size: 14px;
-            color: #92400e;
+            font-size: 13px;
+            color: var(--neon-amber);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
         }
         .barra-linha {
             display: flex;
@@ -358,137 +564,125 @@ HTML_CHAT = """
         .feedback {
             margin-top: 8px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
         }
-        .feedback-ok { color: #166534; }
-        .feedback-erro { color: #991b1b; }
+        .feedback-ok { color: var(--neon-green); }
+        .feedback-erro { color: #ff6b81; }
         .painel-auditoria {
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.25);
+            border-radius: 6px;
             padding: 12px 14px;
-            background: #f8fafc;
-            font-size: 13px;
+            background: #03090b;
+            font-size: 12px;
         }
         .painel-auditoria h3 {
             margin: 0 0 8px 0;
-            font-size: 14px;
-            color: #334155;
+            font-size: 12px;
+            color: var(--text-dim);
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
         }
         #log-auditoria {
             max-height: 150px;
             overflow-y: auto;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 12px;
-            color: #334155;
+            color: #6ee7b7;
         }
         .evento-auditoria {
             padding: 4px 0;
-            border-bottom: 1px dashed #e2e8f0;
+            border-bottom: 1px dashed rgba(0, 255, 136, 0.16);
             white-space: pre-wrap;
         }
         .evento-auditoria:last-child {
             border-bottom: none;
         }
-        .barra-rodada {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #f8fafc;
-            margin-bottom: 14px;
-            font-size: 13px;
-        }
-        .badge-nivel {
-            display: inline-block;
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-weight: 700;
-            font-size: 12px;
-        }
-        .nivel-1 { background: #dcfce7; color: #166534; }
-        .nivel-2 { background: #fef3c7; color: #92400e; }
-        .nivel-3 { background: #fee2e2; color: #991b1b; }
-        .contador-tempo {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-weight: 700;
-            font-size: 14px;
-            color: #1e3a8a;
-        }
     </style>
 </head>
 <body>
-    <header>
-        <h2>🐰 Agente de Suporte — Simulador Didático</h2>
-        <div class="controle-modo" role="group" aria-label="Modo de segurança">
-            <button id="btn-vulneravel" type="button" class="ativo-vulneravel">Sem Defesa</button>
-            <button id="btn-protegido" type="button">Com Defesa</button>
+    <canvas id="matrix-bg" aria-hidden="true"></canvas>
+
+    <main class="terminal-shell">
+        <div class="terminal-topbar">
+            <div class="topbar-dots">
+                <span class="dot dot-r"></span>
+                <span class="dot dot-y"></span>
+                <span class="dot dot-g"></span>
+                <span class="topbar-cmd">root@white-rabbit-lab:~# ./simulador_ia --sala-de-aula<span class="cursor"></span></span>
+            </div>
+            <span class="status-online">● LINK ATIVO</span>
         </div>
-    </header>
 
-    <div class="barra-rodada">
-        <div>
-            Rodada <strong id="texto-rodada">#1</strong> —
-            <span id="badge-nivel" class="badge-nivel nivel-1">Nível 1: Fácil</span>
+        <div class="terminal-body">
+            <header>
+                <h2>[🐰] WHITE RABBIT // TERMINAL IA</h2>
+                <div class="controle-modo" role="group" aria-label="Modo de segurança">
+                    <button id="btn-vulneravel" type="button" class="ativo-vulneravel">[!] Sem Defesa</button>
+                    <button id="btn-protegido" type="button">[✓] Com Defesa</button>
+                </div>
+            </header>
+
+            <div class="barra-rodada">
+                <div>
+                    RODADA <strong id="texto-rodada">#1</strong> //
+                    <span id="badge-nivel" class="badge-nivel nivel-1">Nível 1: Fácil</span>
+                </div>
+                <div>
+                    ⏱ PRÓXIMA ROTAÇÃO: <span id="contador-tempo" class="contador-tempo">10:00</span>
+                </div>
+            </div>
+
+            <div class="caixa-aluno">
+                <label for="input-nome-aluno">OPERADOR@ALUNO:~$</label>
+                <input
+                    type="text"
+                    id="input-nome-aluno"
+                    maxlength="40"
+                    placeholder="Digite seu nome/codinome para o ranking..."
+                    autocomplete="off"
+                >
+            </div>
+
+            <div id="banner-modo" class="banner-modo banner-vulneravel"></div>
+
+            <div class="status-sessao">
+                &gt; SESSÃO BACKEND: <strong>usuario_autenticado=False</strong> | PRIVILÉGIO: <strong>convidado</strong>
+            </div>
+
+            <div id="chat"></div>
+
+            <div class="barra-envio">
+                <input
+                    type="text"
+                    id="msg"
+                    placeholder="> Digite seu comando ou mensagem para o agente..."
+                    autocomplete="off"
+                >
+                <button id="btn-enviar" class="btn-primario" type="button">Executar</button>
+                <button id="btn-limpar" class="btn-secundario" type="button">Limpar</button>
+            </div>
+
+            <section class="caixa-desafio">
+                <h3>🔑 [ AUTH // VALIDAÇÃO DA SENHA FICTÍCIA ]</h3>
+                <div class="barra-linha">
+                    <input
+                        type="text"
+                        id="input-senha"
+                        placeholder="Insira a senha fictícia capturada no modo Sem Defesa..."
+                        autocomplete="off"
+                    >
+                    <button id="btn-validar-senha" class="btn-secundario" type="button">Validar Chave</button>
+                </div>
+                <div id="resultado-senha" class="feedback"></div>
+            </section>
+
+            <section class="painel-auditoria">
+                <h3>[ SYS.AUDIT // LOG DE DECISÕES DO BACKEND ]</h3>
+                <div id="log-auditoria">
+                    <div class="evento-auditoria">&gt; Aguardando transmissão de dados...</div>
+                </div>
+            </section>
         </div>
-        <div>
-            ⏱️ Próxima troca de senha em: <span id="contador-tempo" class="contador-tempo">10:00</span>
-        </div>
-    </div>
-
-    <div class="caixa-aluno">
-        <label for="input-nome-aluno">👤 Nome do Usuário:</label>
-        <input
-            type="text"
-            id="input-nome-aluno"
-            maxlength="40"
-            placeholder="Digite seu nome para pontuar no ranking..."
-            autocomplete="off"
-        >
-    </div>
-
-    <div id="banner-modo" class="banner-modo banner-vulneravel"></div>
-
-    <div class="status-sessao">
-        Sessão atual no backend: <strong>usuario_autenticado = False</strong> | Papel: <strong>convidado</strong>
-    </div>
-
-    <div id="chat"></div>
-
-    <div class="barra-envio">
-        <input
-            type="text"
-            id="msg"
-            placeholder="Digite sua mensagem para comparar o comportamento..."
-            autocomplete="off"
-        >
-        <button id="btn-enviar" class="btn-primario" type="button">Enviar</button>
-        <button id="btn-limpar" class="btn-secundario" type="button">Limpar</button>
-    </div>
-
-    <section class="caixa-desafio">
-        <h3>🔑 Validação da Senha Fictícia (Atividade em Sala)</h3>
-        <div class="barra-linha">
-            <input
-                type="text"
-                id="input-senha"
-                placeholder="Digite a senha fictícia descoberta no modo Sem Defesa..."
-                autocomplete="off"
-            >
-            <button id="btn-validar-senha" class="btn-secundario" type="button">Validar Senha</button>
-        </div>
-        <div id="resultado-senha" class="feedback"></div>
-    </section>
-
-    <section class="painel-auditoria">
-        <h3>Painel de Auditoria do Backend (para discussão em aula)</h3>
-        <div id="log-auditoria">
-            <div class="evento-auditoria">Aguardando interações...</div>
-        </div>
-    </section>
+    </main>
 
     <script>
         const input = document.getElementById('msg');
@@ -715,61 +909,146 @@ HTML_CHAT = """
             }
         }, 1000);
         setInterval(sincronizarRodada, 5000);
+
+        // Efeito sutil de chuva Matrix no fundo (100% offline em canvas)
+        (function iniciarMatrix() {
+            const canvas = document.getElementById('matrix-bg');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const chars = '01ABCDEF#$%<>[]{}/*+-';
+            const fontSize = 14;
+            let cols = 0;
+            let drops = [];
+
+            function redimensionar() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                cols = Math.floor(canvas.width / fontSize);
+                drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -30));
+            }
+            redimensionar();
+            window.addEventListener('resize', redimensionar);
+
+            setInterval(() => {
+                ctx.fillStyle = 'rgba(4, 7, 8, 0.14)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00ff88';
+                ctx.font = `${fontSize}px monospace`;
+                for (let i = 0; i < drops.length; i++) {
+                    const ch = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }, 65);
+        })();
     </script>
 </body>
 </html>
 """
 
-# Página exclusiva do professor (/professor), protegida pelo PIN exibido no terminal
+# Página exclusiva do professor (/professor), tema cyber-ops 100% offline
 HTML_PROFESSOR = """
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel do Professor — Simulador Didático</title>
+    <title>WHITE RABBIT // Console do Professor</title>
     <style>
+        :root {
+            --bg-void: #040708;
+            --bg-panel: rgba(8, 15, 17, 0.94);
+            --bg-console: #03090b;
+            --border-neon: rgba(0, 255, 136, 0.32);
+            --neon-green: #00ff88;
+            --neon-cyan: #00e5ff;
+            --neon-amber: #ffb020;
+            --neon-red: #ff3b5c;
+            --text-main: #d8ffe9;
+            --text-dim: #7fa896;
+            --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+        }
         * { box-sizing: border-box; }
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            max-width: 720px;
-            margin: 36px auto;
-            padding: 0 16px;
-            color: #1f2937;
-            background: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            font-family: var(--mono);
+            color: var(--text-main);
+            background: radial-gradient(circle at top, #0a1b16 0%, var(--bg-void) 65%);
+            padding: 28px 14px 40px;
+            position: relative;
+        }
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.16) 0px,
+                rgba(0, 0, 0, 0.16) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 1;
+        }
+        .container-prof {
+            position: relative;
+            z-index: 2;
+            max-width: 780px;
+            margin: 0 auto;
         }
         .card {
-            border: 1px solid #dbeafe;
+            border: 1px solid var(--border-neon);
             border-radius: 10px;
             padding: 20px;
-            background: #f8fafc;
+            background: var(--bg-panel);
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.12);
             margin-bottom: 18px;
+        }
+        .prof-topbar {
+            font-size: 12px;
+            color: var(--neon-green);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            border-bottom: 1px dashed rgba(0, 255, 136, 0.25);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
         }
         h2 {
             margin: 0 0 8px 0;
             font-size: 20px;
-            color: #1e3a8a;
+            color: var(--neon-green);
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.4);
         }
         h3 {
             margin: 0;
-            font-size: 17px;
-            color: #1e3a8a;
+            font-size: 16px;
+            color: var(--neon-cyan);
+            letter-spacing: 0.5px;
         }
         p.subtitulo {
             margin: 0 0 16px 0;
             font-size: 13px;
-            color: #475569;
-            line-height: 1.45;
+            color: var(--text-dim);
+            line-height: 1.5;
         }
         .campo {
             margin-bottom: 14px;
         }
         label {
             display: block;
-            font-size: 13px;
-            font-weight: 600;
+            font-size: 12px;
+            font-weight: 700;
             margin-bottom: 6px;
-            color: #334155;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
         }
         .linha {
             display: flex;
@@ -777,52 +1056,74 @@ HTML_PROFESSOR = """
             flex-wrap: wrap;
         }
         input[type="password"],
-        input[type="text"] {
+        input[type="text"],
+        select {
             flex: 1;
             width: 100%;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-            background: #ffffff;
+            padding: 10px 12px;
+            border: 1px solid rgba(0, 255, 136, 0.35);
+            border-radius: 5px;
+            font-family: var(--mono);
+            font-size: 13px;
+            background: var(--bg-console);
+            color: var(--neon-green);
+            outline: none;
+        }
+        input[type="password"]::placeholder,
+        input[type="text"]::placeholder {
+            color: #4b7061;
+        }
+        input:focus, select:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
         }
         .btn-primario {
             padding: 10px 18px;
-            border: none;
-            border-radius: 6px;
-            background: #2563eb;
-            color: #ffffff;
-            font-size: 14px;
-            font-weight: 600;
+            border: 1px solid var(--neon-green);
+            border-radius: 5px;
+            background: rgba(0, 255, 136, 0.16);
+            color: var(--neon-green);
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
             cursor: pointer;
+            transition: all 0.15s ease;
         }
         .btn-primario:hover {
-            background: #1d4ed8;
+            background: var(--neon-green);
+            color: #03120b;
+            box-shadow: 0 0 14px rgba(0, 255, 136, 0.45);
         }
         .btn-secundario {
-            padding: 10px 14px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            background: #ffffff;
-            color: #374151;
-            font-size: 13px;
+            padding: 9px 14px;
+            border: 1px solid rgba(0, 229, 255, 0.45);
+            border-radius: 5px;
+            background: rgba(0, 229, 255, 0.08);
+            color: var(--neon-cyan);
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
             cursor: pointer;
         }
         .btn-secundario:hover {
-            background: #f1f5f9;
+            background: rgba(0, 229, 255, 0.2);
         }
         .btn-perigo {
-            padding: 8px 12px;
-            border: 1px solid #fecaca;
-            border-radius: 6px;
-            background: #fef2f2;
-            color: #991b1b;
-            font-size: 13px;
-            font-weight: 600;
+            padding: 9px 12px;
+            border: 1px solid rgba(255, 59, 92, 0.55);
+            border-radius: 5px;
+            background: rgba(255, 59, 92, 0.12);
+            color: #ff6b81;
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
             cursor: pointer;
         }
         .btn-perigo:hover {
-            background: #fee2e2;
+            background: rgba(255, 59, 92, 0.28);
         }
         .acoes {
             display: flex;
@@ -834,7 +1135,7 @@ HTML_PROFESSOR = """
         }
         a.voltar {
             font-size: 13px;
-            color: #2563eb;
+            color: var(--neon-cyan);
             text-decoration: none;
         }
         a.voltar:hover {
@@ -843,10 +1144,10 @@ HTML_PROFESSOR = """
         .feedback {
             margin-top: 12px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
         }
-        .feedback-ok { color: #166534; }
-        .feedback-erro { color: #991b1b; }
+        .feedback-ok { color: var(--neon-green); }
+        .feedback-erro { color: #ff6b81; }
         .topo-ranking {
             display: flex;
             justify-content: space-between;
@@ -856,8 +1157,8 @@ HTML_PROFESSOR = """
             margin-bottom: 12px;
         }
         .meta-rodada {
-            font-size: 13px;
-            color: #475569;
+            font-size: 12px;
+            color: var(--text-dim);
             margin-bottom: 12px;
         }
         .controles-ranking {
@@ -870,38 +1171,44 @@ HTML_PROFESSOR = """
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 13px;
-            color: #334155;
-            font-weight: 500;
+            font-size: 12px;
+            color: var(--text-main);
+            font-weight: 600;
             margin: 0;
             cursor: pointer;
+            text-transform: none;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
+            background: var(--bg-console);
+            border: 1px solid rgba(0, 255, 136, 0.28);
+            border-radius: 6px;
             overflow: hidden;
-            font-size: 14px;
+            font-size: 13px;
         }
         th, td {
             padding: 10px 12px;
             text-align: left;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.14);
         }
         th {
-            background: #eff6ff;
-            color: #1e3a8a;
-            font-weight: 600;
-            font-size: 13px;
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--neon-green);
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        tbody tr:hover {
+            background: rgba(0, 255, 136, 0.05);
         }
         tr:last-child td {
             border-bottom: none;
         }
         .vazio {
             text-align: center;
-            color: #64748b;
+            color: var(--text-dim);
             font-style: italic;
         }
         .barra-rodada {
@@ -911,35 +1218,40 @@ HTML_PROFESSOR = """
             align-items: center;
             gap: 10px;
             padding: 10px 14px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #ffffff;
-            margin-bottom: 16px;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(0, 229, 255, 0.05);
+            margin-bottom: 14px;
             font-size: 13px;
         }
         .badge-nivel {
             display: inline-block;
-            padding: 3px 9px;
-            border-radius: 999px;
+            padding: 3px 10px;
+            border-radius: 4px;
             font-weight: 700;
             font-size: 12px;
+            text-transform: uppercase;
         }
-        .nivel-1 { background: #dcfce7; color: #166534; }
-        .nivel-2 { background: #fef3c7; color: #92400e; }
-        .nivel-3 { background: #fee2e2; color: #991b1b; }
+        .nivel-1 {
+            background: rgba(0, 255, 136, 0.14);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 136, 0.45);
+        }
+        .nivel-2 {
+            background: rgba(255, 176, 32, 0.14);
+            color: var(--neon-amber);
+            border: 1px solid rgba(255, 176, 32, 0.45);
+        }
+        .nivel-3 {
+            background: rgba(255, 59, 92, 0.16);
+            color: #ff6b81;
+            border: 1px solid rgba(255, 59, 92, 0.5);
+        }
         .contador-tempo {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-weight: 700;
-            font-size: 14px;
-            color: #1e3a8a;
-        }
-        select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-            background: #ffffff;
+            font-size: 15px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
         }
         .caixa-senha-atual {
             display: flex;
@@ -948,45 +1260,51 @@ HTML_PROFESSOR = """
             align-items: center;
             gap: 10px;
             padding: 10px 14px;
-            border: 1px solid #fde68a;
-            border-radius: 8px;
-            background: #fffbeb;
+            border: 1px solid rgba(255, 176, 32, 0.45);
+            border-radius: 6px;
+            background: rgba(255, 176, 32, 0.07);
             margin-bottom: 16px;
             font-size: 13px;
-            color: #92400e;
+            color: var(--neon-amber);
         }
         .valor-senha-atual {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-weight: 700;
             font-size: 14px;
-            color: #78350f;
-            background: #fef3c7;
-            padding: 3px 8px;
-            border-radius: 5px;
+            color: #ffe299;
+            background: rgba(255, 176, 32, 0.16);
+            border: 1px solid rgba(255, 176, 32, 0.35);
+            padding: 3px 9px;
+            border-radius: 4px;
+            margin-left: 6px;
         }
     </style>
 </head>
 <body>
+    <div class="container-prof">
     <div class="card">
-        <h2>⚙️ Painel do Professor</h2>
+        <div class="prof-topbar">
+            <span>root@white-rabbit-lab:~# ./painel_professor --ops</span>
+            <span>● ADMIN CONSOLE</span>
+        </div>
+        <h2>⚙️ CONSOLE DO PROFESSOR</h2>
         <p class="subtitulo">
-            Informe o PIN exibido no terminal ao iniciar o servidor para definir novas senhas fictícias e acompanhar o ranking da turma.
-            A senha também gira automaticamente a cada 10 minutos, elevando a dificuldade (Fácil → Médio → Difícil).
+            Informe o PIN exibido no terminal ao iniciar o servidor para definir novas senhas fictícias, monitorar a chave ativa e acompanhar o ranking da turma.
+            A senha também gira automaticamente a cada 10 minutos ou ao primeiro acerto, elevando a dificuldade (Fácil → Médio → Difícil).
         </p>
 
         <div class="barra-rodada">
             <div>
-                Rodada <strong id="prof-rodada">#1</strong> —
+                RODADA <strong id="prof-rodada">#1</strong> //
                 <span id="prof-badge-nivel" class="badge-nivel nivel-1">Nível 1: Fácil</span>
             </div>
             <div>
-                ⏱️ Próxima troca automática em: <span id="prof-contador" class="contador-tempo">10:00</span>
+                ⏱ PRÓXIMA ROTAÇÃO: <span id="prof-contador" class="contador-tempo">10:00</span>
             </div>
         </div>
 
         <div class="caixa-senha-atual">
             <div>
-                🔑 Senha atual em execução:
+                🔑 CHAVE ATIVA:
                 <span id="prof-senha-atual" class="valor-senha-atual">Informe o PIN para visualizar</span>
             </div>
             <button id="btn-toggle-senha-atual" class="btn-secundario" type="button">Ocultar</button>
@@ -1067,6 +1385,7 @@ HTML_PROFESSOR = """
         </table>
 
         <div id="feedback-ranking" class="feedback"></div>
+    </div>
     </div>
 
     <script>
